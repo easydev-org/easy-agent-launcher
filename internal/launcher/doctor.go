@@ -79,6 +79,34 @@ func (m *Manager) Doctor() []CheckResult {
 		_, err := os.Stat(ff)
 		add("firefox", err == nil, ff)
 	}
+	// workspace VM backend (OpenVMM) — informational: only checked when the
+	// workspace-res component is enabled.
+	for _, comp := range m.cfg.Components {
+		if comp.Name != "workspace-res" || !comp.IsEnabled() {
+			continue
+		}
+		roles := m.roles()
+		if p, err := exec.LookPath(roles["openvmm"]); err == nil {
+			add("openvmm", true, p)
+		} else if _, serr := os.Stat(roles["openvmm"]); serr == nil {
+			add("openvmm", true, roles["openvmm"])
+		} else {
+			add("openvmm", false, "not found: put openvmm at <data>/bin/openvmm/current or set OPENVMM_BIN")
+		}
+		for _, k := range []string{"workspace_kernel", "workspace_initrd"} {
+			if _, err := os.Stat(roles[k]); err != nil {
+				add(k, false, roles[k]+" missing (set WORKSPACE_KERNEL / WORKSPACE_INITRD or place under <data>/vm/)")
+			} else {
+				add(k, true, roles[k])
+			}
+		}
+		switch runtime.GOOS + "/" + runtime.GOARCH {
+		case "darwin/amd64":
+			add("workspace_vm", false, "OpenVMM does not support Intel Mac (macOS arm64 only)")
+		default:
+			add("workspace_vm", true, "openvmm "+runtime.GOOS+"/"+runtime.GOARCH)
+		}
+	}
 	// sandbox availability
 	add("sandbox", true, m.SandboxMode()+" (config="+m.cfg.Sandbox+")")
 

@@ -52,6 +52,9 @@ func TestExpandAndRoles(t *testing.T) {
 	if args[1] != "nats://127.0.0.1:4222" || args[3] != "http://127.0.0.1:8080" {
 		t.Fatalf("expandArgs: %v", args)
 	}
+	if r["workspaces"] == "" || r["openvmm"] == "" || r["workspace_kernel"] == "" || r["workspace_initrd"] == "" {
+		t.Fatalf("workspace roles: %+v", r)
+	}
 }
 
 func TestFindBinaryLayout(t *testing.T) {

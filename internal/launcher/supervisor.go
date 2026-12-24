@@ -306,13 +306,36 @@ func (m *Manager) roles() map[string]string {
 	if _, err := os.Stat(chrome); err != nil {
 		chrome = "google-chrome"
 	}
+	openvmm := os.Getenv("OPENVMM_BIN")
+	if openvmm == "" {
+		openvmm = filepath.Join(m.layout.BinDir, "openvmm", "current", "openvmm")
+		if runtime.GOOS == "windows" {
+			openvmm += ".exe"
+		}
+	}
+	if _, err := os.Stat(openvmm); err != nil {
+		openvmm = "openvmm"
+	}
+	vmDir := filepath.Join(m.layout.DataDir, "vm")
+	wsKernel := os.Getenv("WORKSPACE_KERNEL")
+	if wsKernel == "" {
+		wsKernel = filepath.Join(vmDir, "kernel")
+	}
+	wsInitrd := os.Getenv("WORKSPACE_INITRD")
+	if wsInitrd == "" {
+		wsInitrd = filepath.Join(vmDir, "initrd.gz")
+	}
 	return map[string]string{
-		"nats":    m.cfg.CoreNATSURL(),
-		"files":   m.cfg.CoreFilesURL(),
-		"data":    m.layout.DataDir,
-		"firefox": firefox,
-		"chrome":  chrome,
-		"port":    "",
+		"nats":             m.cfg.CoreNATSURL(),
+		"files":            m.cfg.CoreFilesURL(),
+		"data":             m.layout.DataDir,
+		"firefox":          firefox,
+		"chrome":           chrome,
+		"port":             "",
+		"openvmm":          openvmm,
+		"workspace_kernel": wsKernel,
+		"workspace_initrd": wsInitrd,
+		"workspaces":       filepath.Join(m.layout.DataDir, "workspaces"),
 	}
 }
 

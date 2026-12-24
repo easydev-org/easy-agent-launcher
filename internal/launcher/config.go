@@ -53,7 +53,8 @@ func DefaultDataDir() string {
 }
 
 // DefaultConfig returns the default local profile. Placeholders in Args are
-// expanded per run: {nats}, {files}, {data}, {firefox}, {chrome}, {port}.
+// expanded per run: {nats}, {files}, {data}, {firefox}, {chrome}, {port},
+// {openvmm}, {workspace_kernel}, {workspace_initrd}, {workspaces}.
 func DefaultConfig() Config {
 	return Config{
 		DataDir:  DefaultDataDir(),
@@ -72,6 +73,17 @@ func DefaultConfig() Config {
 				Args: []string{
 					"-addr", "127.0.0.1:{port}", "-nats", "{nats}", "-files-url", "{files}",
 					"-browser", "firefox", "-browser-binary", "{firefox}", "-browser-port", "9310",
+				},
+			},
+			{
+				// OpenVMM microVM workspace backend (Linux KVM / Windows WHP / macOS arm64 HVF).
+				// Needs the openvmm binary + guest kernel/initrd; set them under
+				// <data>/vm/ or via OPENVMM_BIN / WORKSPACE_KERNEL / WORKSPACE_INITRD.
+				Name: "workspace-res", Binary: "workspace-res", Port: 8090,
+				Args: []string{
+					"-addr", "127.0.0.1:{port}", "-nats", "{nats}", "-files-url", "{files}",
+					"-root", "{workspaces}", "-openvmm", "{openvmm}",
+					"-kernel", "{workspace_kernel}", "-initrd", "{workspace_initrd}",
 				},
 			},
 		},
