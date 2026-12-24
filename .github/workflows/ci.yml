@@ -1,0 +1,85 @@
+name: build-and-lifecycle-test
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # 3 OS x 2 arch: build the launcher CLI and run the lifecycle tests
+  # (TestLifecycleKill verifies "launcher killed => every child exits").
+  matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest,  goos: linux,   goarch: amd64 }
+          - { os: ubuntu-latest,  goos: linux,   goarch: arm64 }
+          - { os: macos-latest,   goos: darwin,  goarch: amd64 }
+          - { os: macos-latest,   goos: darwin,  goarch: arm64 }
+          - { os: windows-latest, goos: windows, goarch: amd64 }
+          - { os: windows-latest, goos: windows, goarch: arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - name: Unit tests
+        shell: bash
+        run: CGO_ENABLED=0 go test ./cmd/... ./internal/...
+      - name: Lifecycle test (host arch, real processes)
+        if: ${{ matrix.goos == runner.os }}
+        shell: bash
+        run: CGO_ENABLED=0 go test ./internal/launcher/ -run TestLifecycleKill -v
+      - name: Build launcher
+        shell: bash
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "dist/easy-agent-launcher_${GOOS}_${GOARCH}${{ matrix.goos == 'windows' && '.exe' || '' }}" ./cmd/easy-agent-launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easy-agent-launcher_${{ matrix.goos }}_${{ matrix.goarch }}
+          path: dist/
+
+  # A Linux build of the Wails desktop shell (needs GTK/WebKit dev packages and a C compiler).
+  desktop-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - name: Install WebKit2GTK / GTK dev packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev build-essential
+      - name: Build desktop (Wails)
+        run: CGO_ENABLED=1 go build -tags "desktop production webkit2_41" -o dist/easy-agent-desktop ./desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easy-agent-desktop_linux_amd64
+          path: dist/
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*

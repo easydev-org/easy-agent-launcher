@@ -1,7 +1,9 @@
 package launcher
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 )
 
@@ -50,3 +52,20 @@ func (m *Manager) ExpandArgs(args []string) []string {
 
 // ErrAlreadyRunning is returned when another launcher instance is alive.
 var ErrAlreadyRunning = fmt.Errorf("another launcher is already running")
+
+// ReadInstance reads <dataDir>/run.json (""/nil when the profile is not running).
+func ReadInstance(dataDir string) (*Instance, error) {
+	l := NewLayout(dataDir)
+	raw, err := os.ReadFile(l.RunFile)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var inst Instance
+	if err := json.Unmarshal(raw, &inst); err != nil {
+		return nil, err
+	}
+	return &inst, nil
+}
