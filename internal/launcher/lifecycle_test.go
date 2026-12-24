@@ -86,6 +86,8 @@ func TestLifecycleKill(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start launcher: %v", err)
 	}
+	_ = outFile.Close() // child keeps its own handle; release ours (Windows file lock)
+	defer func() { _ = os.Remove(filepath.Join(tmp, "launcher.out")) }()
 	defer func() {
 		if cmd.Process != nil {
 			_ = cmd.Process.Kill()
