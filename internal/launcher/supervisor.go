@@ -42,6 +42,10 @@ type Manager struct {
 	cfgPath string
 	cfg     Config
 	layout  Layout
+
+	deathMu sync.Mutex
+	deathR  *os.File
+	deathW  *os.File
 }
 
 func NewManager(cfgPath string) (*Manager, error) {

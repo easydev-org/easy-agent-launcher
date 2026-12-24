@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -39,17 +38,29 @@ func (m *Manager) spawn(name, binary string, args []string, env map[string]strin
 	cmd.Stderr = lf
 	cmd.Stdin = nil
 	cmd.Dir = m.layout.DataDir
-	cmd.Env = buildEnv(env)
 	cmd.SysProcAttr = detachAttrs()
-	// Keep the child's stdout/stderr on the log file, and close our copies of
-	// inherited fds so the child does not hold the launcher's pipes open.
-	cmd.ExtraFiles = nil
+	// Lifetime: children must die with the launcher.
+	//  - Unix non-bwrap: inherited death pipe (EASY_AGENT_DEATH_FD=3); EOF ⇒
+	//    child kills its whole process group.
+	//  - bwrap: --die-with-parent (PR_SET_PDEATHSIG) + --unshare-pid.
+	//  - Windows: Job Object with KILL_ON_JOB_CLOSE assigned right after Start.
+	if err := m.attachLifetime(cmd, env, sandbox); err != nil {
+		_ = lf.Close()
+		return 0, err
+	}
+	cmd.Env = buildEnv(env)
 	if err := cmd.Start(); err != nil {
 		_ = lf.Close()
 		return 0, err
 	}
 	_ = lf.Close()
 	pid := cmd.Process.Pid
+	if assign, ok := any(m).(interface{ AssignLifetime(int) error }); ok {
+		if err := assign.AssignLifetime(pid); err != nil {
+			_ = cmd.Process.Kill()
+			return 0, fmt.Errorf("job object assign: %w", err)
+		}
+	}
 	go func() { _ = cmd.Wait() }()
 	return pid, nil
 }
@@ -153,6 +164,7 @@ func (m *Manager) StopAll() error {
 			stopProcess(pid, 5*time.Second)
 		}
 	}
+	m.CloseDeathPipe()
 	_ = os.Remove(m.layout.RunFile)
 	_ = os.Remove(m.layout.LockFile)
 	return nil
@@ -185,30 +197,6 @@ func StopAllFromFile(dataDir string) error {
 	_ = os.Remove(l.RunFile)
 	_ = os.Remove(l.LockFile)
 	return nil
-}
-
-func stopProcess(pid int, wait time.Duration) {
-	if pid <= 0 || !processAlive(pid) {
-		return
-	}
-	_ = syscall.Kill(pid, syscall.SIGTERM)
-	deadline := time.Now().Add(wait)
-	for time.Now().Before(deadline) {
-		if !processAlive(pid) {
-			return
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	_ = syscall.Kill(pid, syscall.SIGKILL)
-	time.Sleep(100 * time.Millisecond)
-}
-
-func processAlive(pid int) bool {
-	if pid <= 0 {
-		return false
-	}
-	err := syscall.Kill(pid, 0)
-	return err == nil || err == syscall.EPERM
 }
 
 func versionOf(binary string) string {

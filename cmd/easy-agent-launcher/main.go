@@ -166,11 +166,26 @@ func cmdUp(mgr *launcher.Manager, args []string, asJSON bool) int {
 			openBrowser(info.WebUIURL)
 		}
 	}
-	// stay resident until interrupted: this process is the supervisor (it
-	// records the instance; children are detached in their own process groups).
-	<-ctx.Done()
-	_ = mgr.StopAll()
-	return 0
+	// Stay resident until interrupted OR until another process removes run.json
+	// (e.g. `easy-agent-launcher down` run from a different shell). Children are
+	// detached in their own process groups; the death pipe / job object ties
+	// their lifetime to this process.
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			_ = mgr.StopAll()
+			return 0
+		case <-tick.C:
+			if cur, _ := mgr.Status(); cur == nil {
+				// run.json removed (external `down`) — children were stopped
+				// already; just exit.
+				mgr.CloseDeathPipe()
+				return 0
+			}
+		}
+	}
 }
 
 func cmdStatus(mgr *launcher.Manager, asJSON bool) int {
@@ -326,7 +341,7 @@ func launchUp(mgr *launcher.Manager, ctx context.Context) (string, error) {
 	}
 	cmd := exec.Command(exe, "--data", mgr.Layout().DataDir, "--config", mgr.ConfigPath(), "up", "--wait", "30s")
 	cmd.Env = append(os.Environ(), "EASY_AGENT_LAUNCH_DETACHED=1")
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	setDetached(cmd)
 	if err := cmd.Start(); err != nil {
 		return "", err
 	}
