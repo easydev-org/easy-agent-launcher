@@ -32,8 +32,14 @@ go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
 cd desktop && wails build
 
 # Option B: plain go build (uses the embedded splash page; no npm needed)
-cd desktop && CGO_ENABLED=1 go build -tags desktop -o ../bin/easy-agent-desktop .
+# Wails requires the "production" tag; on Linux with webkit2gtk-4.1 add webkit2_41
+cd desktop && CGO_ENABLED=1 go build -tags "desktop production webkit2_41" -o ../bin/easy-agent-desktop .
+# macOS/Windows: -tags "desktop production"
 ```
+
+Note: the window needs a graphics session (X11/Wayland on Linux, Aqua on macOS,
+desktop session on Windows); in a headless container `wails.Run` exits with
+`failed to init GTK` — that is the environment, not a build problem.
 
 `frontend/dist/index.html` is an embedded splash page (no Node toolchain
 required). The desktop shell drives the launcher Go library directly — no

@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
+	goruntime "runtime"
 	"sort"
 	"strings"
 	"time"
@@ -22,11 +22,12 @@ import (
 )
 
 type DesktopApp struct {
-	ctx     context.Context
-	mgr     *launcher.Manager
-	cfgPath string
-	started bool
-	lastErr string
+	ctx           context.Context
+	mgr           *launcher.Manager
+	cfgPath       string
+	started       bool
+	lastErr       string
+	consoleLoaded bool
 }
 
 func NewDesktopApp(cfgPath string) (*DesktopApp, error) {
@@ -85,8 +86,7 @@ func (a *DesktopApp) Info() Info {
 	inst, _ := a.mgr.Status()
 	info := Info{Addr: a.mgr.Config().CoreAddr(), WebURL: a.webURL(), DataDir: a.mgr.Layout().DataDir,
 		Sandbox: a.mgr.SandboxMode(), Error: a.lastErr}
-	if inst != nil && inst.PID > 0 && launcher.PortFree(0) == nil {
-		info.Running = true
+	if inst != nil && inst.PID > 0 {
 		info.PIDs = inst.PIDs
 	}
 	if a.mgr.Config().CoreAddr() != "" && launcher.HTTPHealthy(a.mgr.Config().CoreAddr(), "/healthz", time.Second) {
@@ -136,14 +136,7 @@ func (a *DesktopApp) PageDown() error {
 }
 
 func (a *DesktopApp) showingConsole() bool {
-	if a.ctx == nil {
-		return false
-	}
-	u, err := runtime.URL(a.ctx)
-	if err != nil {
-		return false
-	}
-	return strings.HasPrefix(u, a.webURLPrefix())
+	return a.consoleLoaded
 }
 
 // Restart restarts the whole stack (tray: 重启服务).
@@ -153,9 +146,7 @@ func (a *DesktopApp) Restart() error {
 	if err := a.Up(); err != nil {
 		return err
 	}
-	if a.ctx != nil {
-		runtime.WindowSetURL(a.ctx, a.webURL())
-	}
+	// the console page polls Info()/reloads itself; nothing else to do here
 	return nil
 }
 
@@ -200,7 +191,7 @@ func (a *DesktopApp) Update(catalog string) ([]string, error) {
 // OpenLogs opens the logs directory in the OS file manager.
 func (a *DesktopApp) OpenLogs() {
 	dir := a.mgr.Layout().LogDir
-	switch runtime.GOOS {
+	switch goruntime.GOOS {
 	case "windows":
 		_ = exec.Command("explorer", dir).Start()
 	case "darwin":
@@ -216,7 +207,7 @@ func (a *DesktopApp) OpenLogs() {
 // issues with a page).
 func (a *DesktopApp) OpenWebUI() {
 	u := a.webURL()
-	switch runtime.GOOS {
+	switch goruntime.GOOS {
 	case "windows":
 		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 	case "darwin":

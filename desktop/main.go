@@ -37,11 +37,11 @@ func main() {
 	// the app reachable while the window is hidden.
 	tray := &menu.Menu{
 		Items: []*menu.MenuItem{
-			menu.Text("打开控制台", func(*menu.CallbackData) { app.OpenWebUI() }),
-			menu.Text("重启服务", func(*menu.CallbackData) { _ = app.Restart() }),
-			menu.Text("查看日志目录", func(*menu.CallbackData) { app.OpenLogs() }),
+			menu.Text("Open console", nil, func(*menu.CallbackData) { app.OpenWebUI() }),
+			menu.Text("Restart services", nil, func(*menu.CallbackData) { _ = app.Restart() }),
+			menu.Text("Open logs dir", nil, func(*menu.CallbackData) { app.OpenLogs() }),
 			menu.Separator(),
-			menu.Text("退出（停止所有服务）", func(*menu.CallbackData) { app.Quit() }),
+			menu.Text("Quit (stop all services)", nil, func(*menu.CallbackData) { app.Quit() }),
 		},
 	}
 
@@ -54,12 +54,11 @@ func main() {
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		OnStartup:    app.startup,
-		OnDomReady:   app.domReady,
-		OnBeforeExit: app.beforeExit,
-		OnShutdown:   app.shutdown,
-		Bind:         []interface{}{app},
-		SystemTray:   tray,
+		OnStartup:  app.startup,
+		OnDomReady: app.domReady,
+		OnShutdown: app.shutdown,
+		Bind:       []interface{}{app},
+		Menu:       tray,
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "easydev-org.easy-agent.desktop",
 			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
