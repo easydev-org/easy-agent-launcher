@@ -101,10 +101,12 @@ func (m *Manager) Doctor() []CheckResult {
 			}
 		}
 		switch runtime.GOOS + "/" + runtime.GOARCH {
-		case "darwin/amd64":
-			add("workspace_vm", false, "OpenVMM does not support Intel Mac (macOS arm64 only)")
-		default:
+		case "linux/amd64", "linux/arm64", "darwin/arm64", "windows/amd64", "windows/arm64":
 			add("workspace_vm", true, "openvmm "+runtime.GOOS+"/"+runtime.GOARCH)
+		case "darwin/amd64":
+			add("workspace_vm", false, "Intel Mac is not a supported target (OpenVMM supports macOS arm64 only)")
+		default:
+			add("workspace_vm", false, "unsupported target "+runtime.GOOS+"/"+runtime.GOARCH)
 		}
 	}
 	// sandbox availability
