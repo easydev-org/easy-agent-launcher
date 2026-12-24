@@ -127,6 +127,14 @@ Build binaries as single static executables (`CGO_ENABLED=0 go build`) for
 `linux/amd64`, `linux/arm64`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`
 and publish them plus a `catalog.json` (with sha256) in the release.
 
+## Desktop app (Wails)
+
+`desktop/` is a Wails v2 shell (same repo) that shows the web UI in a native
+WebView window, runs as a tray app, and is the lifecycle root for all
+services. Build: `make build-desktop` (see `desktop/README.md` for platform
+prereqs). When the desktop process exits (gracefully or killed), every child
+process exits — same death-pipe / Job Object / bwrap guarantees as the CLI.
+
 ## Development
 
 ```sh

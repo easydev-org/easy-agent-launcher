@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EasyAgent</title>
+<style>
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif;background:#0a0a0a;color:#f4f4f5;display:flex;align-items:center;justify-content:center}
+  .box{text-align:center;max-width:560px;padding:24px}
+  .spin{width:34px;height:34px;border:3px solid #3f3f46;border-top-color:#60a5fa;border-radius:50%;margin:0 auto 18px;animation:s 0.9s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .t{font-size:18px;font-weight:600;margin-bottom:8px}
+  .m{font-size:13px;color:#a1a1aa;line-height:1.6}
+  button{margin-top:16px;font:inherit;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid #3f3f46;background:#18181b;color:#f4f4f5;cursor:pointer}
+  button.primary{background:#2563eb;border-color:transparent}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="spin"></div>
+  <div class="t">Starting EasyAgent…</div>
+  <div class="m" id="msg">Starting core and resource services. This page will switch to the console automatically.</div>
+  <button class="primary" id="retry" style="display:none" onclick="start()">Retry</button>
+  <button id="browser" style="display:none" onclick="openBrowser()">Open in browser</button>
+</div>
+<script>
+let info = null
+async function start() {
+  const msg = document.getElementById('msg')
+  const retry = document.getElementById('retry')
+  retry.style.display = 'none'
+  try {
+    if (!window.go || !window.go.main || !window.go.main.App) throw new Error('desktop bindings unavailable')
+    const app = window.go.main.App
+    const res = await app.Up()
+    info = await app.Info()
+    if (info && info.web_url) {
+      document.getElementById('browser').style.display = 'inline-block'
+      try { localStorage && localStorage.setItem('ea.web_url', info.web_url) } catch {}
+      // The desktop shell owns the webview; navigate to the served webui.
+      window.location.href = info.web_url
+      return
+    }
+    throw new Error((info && info.error) || 'web ui not ready')
+  } catch (e) {
+    msg.textContent = 'Startup failed: ' + (e && e.message ? e.message : e)
+    retry.style.display = 'inline-block'
+  }
+}
+function openBrowser(){ try { window.go.main.App.OpenWebUI() } catch {} }
+window.addEventListener('DOMContentLoaded', () => {
+  start()
+  // poll: if the stack becomes ready later, open the console
+  setInterval(async () => {
+    try {
+      if (!window.go || !window.go.main || !window.go.main.App) return
+      const i = await window.go.main.App.Info()
+      if (i && i.running && i.web_url) { window.location.href = i.web_url }
+    } catch {}
+  }, 1500)
+  window.addEventListener('beforeunload', () => { try { window.go.main.App.PageDown() } catch {} })
+})
+</script>
+</body>
+</html>

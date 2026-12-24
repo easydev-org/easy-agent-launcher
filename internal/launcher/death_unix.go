@@ -46,7 +46,7 @@ func (m *Manager) attachLifetime(cmd *exec.Cmd, env map[string]string, sandbox s
 
 // CloseDeathPipe closes the launcher's write end, which immediately makes every
 // child's death watcher fire (used during shutdown after SIGTERM was sent).
-func (m *Manager) CloseDeathPipe() {
+func (m *Manager) closeDeathPipe() {
 	m.deathMu.Lock()
 	defer m.deathMu.Unlock()
 	if m.deathW != nil {

@@ -164,7 +164,7 @@ func (m *Manager) StopAll() error {
 			stopProcess(pid, 5*time.Second)
 		}
 	}
-	m.CloseDeathPipe()
+	m.closeDeathPipe()
 	_ = os.Remove(m.layout.RunFile)
 	_ = os.Remove(m.layout.LockFile)
 	return nil

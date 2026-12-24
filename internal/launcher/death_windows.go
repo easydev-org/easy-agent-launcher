@@ -73,6 +73,6 @@ func (m *Manager) AssignLifetime(pid int) error {
 	return windows.AssignProcessToJobObject(job, h)
 }
 
-func (m *Manager) CloseDeathPipe() {}
+func (m *Manager) closeDeathPipe() {}
 
 var _ = os.Getpid
