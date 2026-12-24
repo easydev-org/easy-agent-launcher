@@ -1,0 +1,36 @@
+{
+  "components": {
+    "core": {
+      "version": "0.0.11",
+      "description": "easy-agent core (embedded SQLite + NATS + HTTP + files + webui)",
+      "binary": "easy-agent",
+      "assets": {
+        "linux/amd64": { "url": "https://github.com/easydev-org/easy-agent-core/releases/download/v0.0.11/easy-agent_linux_amd64", "sha256": "", "strip_components": "0" }
+      }
+    },
+    "web-res": {
+      "version": "0.0.1",
+      "description": "stateless web search/fetch resource service",
+      "binary": "web-res",
+      "assets": {
+        "linux/amd64": { "url": "https://github.com/easydev-org/easy-agent-web-res/releases/download/v0.0.1/web-res_linux_amd64", "sha256": "", "strip_components": "0" }
+      }
+    },
+    "playwright-res": {
+      "version": "0.0.1",
+      "description": "browser automation over WebDriver BiDi (Firefox native BiDi)",
+      "binary": "playwright-res",
+      "assets": {
+        "linux/amd64": { "url": "https://github.com/easydev-org/easy-agent-playwright-res/releases/download/v0.0.1/playwright-res_linux_amd64", "sha256": "", "strip_components": "0" }
+      }
+    },
+    "firefox": {
+      "version": "latest",
+      "description": "Firefox tarball from Mozilla (native WebDriver BiDi, no driver)",
+      "binary": "firefox",
+      "assets": {
+        "linux/amd64": { "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US", "strip_components": "1" }
+      }
+    }
+  }
+}
