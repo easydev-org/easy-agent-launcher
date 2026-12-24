@@ -11,8 +11,10 @@ permissions:
   contents: write
 
 jobs:
-  # 3 OS x 2 arch: build the launcher CLI and run the lifecycle tests
-  # (TestLifecycleKill verifies "launcher killed => every child exits").
+  # 5 supported targets (no Intel Mac: workspace VM backend is OpenVMM, which
+  # only supports macOS on Apple Silicon). Build the launcher CLI and run the
+  # lifecycle tests (TestLifecycleKill verifies "launcher killed => every child
+  # exits").
   matrix:
     strategy:
       fail-fast: false
@@ -20,7 +22,6 @@ jobs:
         include:
           - { os: ubuntu-latest,  goos: linux,   goarch: amd64, lifecycle: true }
           - { os: ubuntu-latest,  goos: linux,   goarch: arm64 }
-          - { os: macos-latest,   goos: darwin,  goarch: amd64 }
           - { os: macos-latest,   goos: darwin,  goarch: arm64, lifecycle: true }
           - { os: windows-latest, goos: windows, goarch: amd64, lifecycle: true }
           - { os: windows-latest, goos: windows, goarch: arm64 }
