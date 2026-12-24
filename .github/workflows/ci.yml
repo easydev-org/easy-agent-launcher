@@ -34,7 +34,7 @@ jobs:
       - name: Unit tests
         shell: bash
         run: CGO_ENABLED=0 go test ./cmd/... ./internal/...
-      - name: Lifecycle test (real processes: launcher killed => children die)
+      - name: "Lifecycle test (real processes: launcher killed => children die)"
         # runs on the host-matching entries: linux/amd64, macos/arm64, windows/amd64
         if: matrix.lifecycle == true
         shell: bash
