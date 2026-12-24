@@ -18,11 +18,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,  goos: linux,   goarch: amd64 }
+          - { os: ubuntu-latest,  goos: linux,   goarch: amd64, lifecycle: true }
           - { os: ubuntu-latest,  goos: linux,   goarch: arm64 }
           - { os: macos-latest,   goos: darwin,  goarch: amd64 }
-          - { os: macos-latest,   goos: darwin,  goarch: arm64 }
-          - { os: windows-latest, goos: windows, goarch: amd64 }
+          - { os: macos-latest,   goos: darwin,  goarch: arm64, lifecycle: true }
+          - { os: windows-latest, goos: windows, goarch: amd64, lifecycle: true }
           - { os: windows-latest, goos: windows, goarch: arm64 }
     runs-on: ${{ matrix.os }}
     steps:
@@ -35,8 +35,8 @@ jobs:
         shell: bash
         run: CGO_ENABLED=0 go test ./cmd/... ./internal/...
       - name: Lifecycle test (real processes: launcher killed => children die)
-        # run once per OS on a runner whose host OS+arch matches the target
-        if: ${{ (runner.os == 'Linux' && matrix.goos == 'linux' && matrix.goarch == 'amd64') || (runner.os == 'macOS' && matrix.goos == 'darwin' && matrix.goarch == 'arm64') || (runner.os == 'Windows' && matrix.goos == 'windows' && matrix.goarch == 'amd64') }}
+        # runs on the host-matching entries: linux/amd64, macos/arm64, windows/amd64
+        if: matrix.lifecycle == true
         shell: bash
         run: CGO_ENABLED=0 go test ./internal/launcher/ -run TestLifecycleKill -v
       - name: Build launcher
